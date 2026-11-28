@@ -1,3 +1,9 @@
+-- FIXWELL PATCH 012: stop artisans approving themselves.
+-- Before this, any signed-in user could insert or update their own
+-- artisan_applications row with status = 'approved'. This forces new
+-- applications to 'pending' and blocks status changes by non-admins.
+-- Additive and re-runnable. SQL editor (no auth user) and admins are unaffected.
+
 create or replace function protect_application_status() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
