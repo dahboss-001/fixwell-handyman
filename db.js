@@ -301,7 +301,7 @@ const DB = {
   async chooseMembership(plan, amount) {
     const p = await this.profile();
     const { data, error } = await this.client.from("memberships").insert({
-      user_id: p.id, plan, amount, status: "active",
+      user_id: p.id, plan, amount, status: "pending",
     }).select().single();
     if (error) throw error;
     return data;

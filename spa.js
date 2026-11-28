@@ -566,7 +566,7 @@ async function artisanView(query) {
   const app = await DB.myApplication();
   const membership = await DB.myMembership();
 
-  if (!app) {
+  if (!app || app.status === "withdrawn") {
     showApp(`
       <div class="panel-card">
         <a href="#/" class="app-back nav-route">← Back to site</a>
@@ -762,9 +762,9 @@ async function artisanView(query) {
           <p class="app-sub">${esc(p.full_name)} · ${esc(app.trade)} · ${esc(p.city)} · <span class="status-badge st-approved">✅ Approved (application reviewed)</span></p>
         </div>
       </div>
-      <div class="sub-strip">💳 Membership: <b>${membership ? esc(membership.plan) : "Starter (free)"}</b> ${membership ? "" : `<a href="#artisans" class="nav-anchor">Upgrade</a>`}</div>
+      <div class="sub-strip">💳 Membership: <b>${membership && membership.status === "active" ? esc(membership.plan) : "Starter (free)"}</b> ${membership && membership.status === "active" ? "" : membership && membership.status === "pending" ? `· ${esc(membership.plan)} requested - the Fixwell team will confirm it.` : `<a href="#artisans" class="nav-anchor">Upgrade</a>`}</div>
       <div class="sub-strip">🪙 Credit wallet: <b>${walletBal} credit${walletBal === 1 ? "" : "s"}</b> <a href="#/credits" class="nav-route">Buy credits</a></div>
-      ${prePlan && (!membership || membership.plan !== prePlan.name) ? `
+      ${prePlan && (!membership || membership.plan !== prePlan.name || !["active", "pending"].includes(membership.status)) ? `
         <div class="sub-strip">Picked plan: <b>${esc(prePlan.name)}</b> (${esc(prePlan.price)} ${esc(prePlan.period)})
           <button class="btn btn-primary btn-sm" id="confirmPlan" data-plan="${esc(prePlan.name)}" data-amount="${prePlan.amount}">Confirm plan</button>
         </div>` : ""}
@@ -799,7 +799,7 @@ async function artisanView(query) {
   }));
   const cp = document.getElementById("confirmPlan");
   if (cp) cp.addEventListener("click", async () => {
-    try { await DB.chooseMembership(cp.dataset.plan, +cp.dataset.amount); toast("Plan active: " + cp.dataset.plan); artisanView({}); }
+    try { await DB.chooseMembership(cp.dataset.plan, +cp.dataset.amount); toast("Plan request sent. The Fixwell team will confirm it."); artisanView({}); }
     catch (e) { toast(e.message, true); }
   });
   document.querySelectorAll("[data-accept]").forEach(b => b.addEventListener("click", async () => {
